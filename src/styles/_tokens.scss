@@ -1,0 +1,24 @@
+:root {
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --font-display: 'DM Sans', 'IBM Plex Sans', sans-serif;
+
+  --color-ink: #14212b;
+  --color-ink-soft: #3a4a57;
+  --color-paper: #f3f6f4;
+  --color-paper-2: #e7eee9;
+  --color-brand: #0f6b5c;
+  --color-brand-deep: #0a4a40;
+  --color-accent: #c45c26;
+  --color-line: #c9d5ce;
+  --color-panel: #ffffff;
+  --color-ok: #1f7a4d;
+  --color-warn: #b86e00;
+  --color-danger: #a11f2c;
+  --color-info: #1d5f8a;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --shadow-soft: 0 10px 30px rgba(20, 33, 43, 0.08);
+  --header-h: 72px;
+  --motion: 220ms ease;
+}

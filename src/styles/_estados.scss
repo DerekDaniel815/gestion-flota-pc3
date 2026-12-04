@@ -1,0 +1,119 @@
+/* Estados operativos, severidad de alertas y estados de viaje (Sass) */
+@use 'sass:color';
+
+$estados-operativos: (
+  disponible: #1f7a4d,
+  en_viaje: #1d5f8a,
+  mantenimiento: #b86e00,
+  no_disponible: #6b7280,
+);
+
+$severidades: (
+  baja: #1f7a4d,
+  media: #b86e00,
+  alta: #a11f2c,
+  info: #1d5f8a,
+);
+
+$estados-viaje: (
+  pendiente: #b86e00,
+  aprobada: #1f7a4d,
+  rechazada: #a11f2c,
+  en_curso: #1d5f8a,
+  programado: #6b7280,
+  cerrado: #374151,
+  cancelada: #6b7280,
+  cerrada: #374151,
+  inmovilizado: #a11f2c,
+  liberado: #1f7a4d,
+  registrado: #1f7a4d,
+  observado_duplicado: #a11f2c,
+  pendiente_medicion: #b86e00,
+);
+
+@each $name, $color in $estados-operativos {
+  .estado-op--#{$name} {
+    --estado-color: #{$color};
+    border-color: rgba($color, 0.35);
+  }
+
+  .badge-estado--#{$name} {
+    background: rgba($color, 0.12);
+    color: $color;
+  }
+}
+
+@each $name, $color in $severidades {
+  .alerta--#{$name} {
+    border-left: 4px solid $color;
+    background: rgba($color, 0.08);
+    color: color.mix(#14212b, $color, 35%);
+  }
+
+  .badge-estado--#{$name} {
+    background: rgba($color, 0.12);
+    color: $color;
+  }
+}
+
+@each $name, $color in $estados-viaje {
+  .estado-viaje--#{$name},
+  .badge-estado--#{$name} {
+    --viaje-color: #{$color};
+  }
+
+  .badge-estado--#{$name} {
+    background: rgba($color, 0.12);
+    color: $color;
+  }
+
+  .cal-item.estado-viaje--#{$name} {
+    border-left: 3px solid $color;
+  }
+}
+
+.badge-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.alerta {
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 0.5rem;
+  font-size: 0.92rem;
+
+  &--inline {
+    display: inline-block;
+    margin: 0.35rem 0 0;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  &--pulse {
+    animation: alerta-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes alerta-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(161, 31, 44, 0.2);
+  }
+  50% {
+    transform: scale(1.01);
+    box-shadow: 0 0 0 6px rgba(161, 31, 44, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alerta--pulse {
+    animation: none;
+  }
+}

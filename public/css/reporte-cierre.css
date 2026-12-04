@@ -1,0 +1,111 @@
+/* Reporte de cierre imprimible — LESS
+ * Compilar:
+ *   npm run less:build
+ *   npm run less:watch
+ * Salida: public/css/reporte-cierre.css
+ */
+.reporte-cierre {
+  background: #ffffff;
+  color: #14212b;
+  border: 1px solid #c9d5ce;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 10px 28px rgba(20, 33, 43, 0.06);
+}
+.reporte-cierre__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 2px solid #0f6b5c;
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+}
+.reporte-cierre__header h1 {
+  margin: 0.2rem 0;
+  font-size: 1.6rem;
+}
+.reporte-cierre__brand {
+  margin: 0;
+  color: #0f6b5c;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+.reporte-cierre__meta {
+  text-align: right;
+  color: #4b5c68;
+  font-size: 0.9rem;
+}
+.reporte-cierre__meta p {
+  margin: 0.2rem 0;
+}
+.reporte-cierre__section {
+  margin-bottom: 1.35rem;
+}
+.reporte-cierre__section h2 {
+  margin: 0 0 0.65rem;
+  font-size: 1.1rem;
+  color: #0f6b5c;
+}
+.reporte-cierre__section table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.reporte-cierre__section table th,
+.reporte-cierre__section table td {
+  border: 1px solid #c9d5ce;
+  padding: 0.45rem 0.55rem;
+  text-align: left;
+}
+.reporte-cierre__section table th {
+  background: rgba(15, 107, 92, 0.08);
+}
+.reporte-cierre__kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.reporte-cierre__kpis div {
+  border: 1px solid #c9d5ce;
+  border-radius: 8px;
+  padding: 0.7rem 0.8rem;
+  background: rgba(196, 92, 38, 0.05);
+}
+.reporte-cierre__kpis div span {
+  display: block;
+  color: #4b5c68;
+  font-size: 0.78rem;
+}
+.reporte-cierre__kpis div strong {
+  font-size: 1.15rem;
+}
+.reporte-cierre__footer {
+  margin-top: 1.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed #c9d5ce;
+  color: #4b5c68;
+  font-size: 0.82rem;
+}
+@media print {
+  .reporte-cierre {
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+  }
+  .reporte-cierre__kpis {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .reporte-cierre__header {
+    flex-direction: column;
+  }
+  .reporte-cierre__meta {
+    text-align: left;
+  }
+  .reporte-cierre__kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+}

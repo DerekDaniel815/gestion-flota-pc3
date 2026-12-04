@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestión de Flota de Vehículos — PC3</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/reporte-cierre.css" />
+  </head>
+  <body>
+    <div id="app">
+      <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+      <header class="app-header">
+        <div class="app-header__brand">
+          <span class="app-header__mark" aria-hidden="true"></span>
+          <div>
+            <p class="app-header__product">FlotaOperativa</p>
+            <p class="app-header__tag">Gestión de flota de vehículos</p>
+          </div>
+        </div>
+
+        <nav class="app-nav" aria-label="Módulos principales">
+          <button type="button" class="app-nav__btn is-active" data-route="tablero">Tablero</button>
+          <button type="button" class="app-nav__btn" data-route="vehiculos">Vehículos</button>
+          <button type="button" class="app-nav__btn" data-route="conductores">Conductores</button>
+          <button type="button" class="app-nav__btn" data-route="reservas">Reservas</button>
+          <button type="button" class="app-nav__btn" data-route="viajes">Viajes</button>
+          <button type="button" class="app-nav__btn" data-route="recorridos">Recorridos</button>
+          <button type="button" class="app-nav__btn" data-route="gastos">Gastos</button>
+          <button type="button" class="app-nav__btn" data-route="mantenimiento">Mantenimiento</button>
+          <button type="button" class="app-nav__btn" data-route="reporte">Reporte</button>
+        </nav>
+
+        <div class="app-header__tools">
+          <div class="role-switch" role="group" aria-label="Rol simulado">
+            <label for="rol-simulado">Rol</label>
+            <select id="rol-simulado" class="form-select form-select-sm">
+              <option value="solicitante">Solicitante</option>
+              <option value="despachador">Despachador</option>
+              <option value="supervisor">Supervisor</option>
+              <option value="auditor">Auditor</option>
+            </select>
+          </div>
+          <button type="button" id="btn-reset-demo" class="btn btn-outline-light btn-sm">
+            Restablecer demo
+          </button>
+        </div>
+      </header>
+
+      <div class="role-banner" role="status" aria-live="polite">
+        <strong>Modo demo sin autenticación real.</strong>
+        <span id="role-banner-text">Actúas como Solicitante (simulado).</span>
+        Las acciones quedan en el historial de auditoría local.
+      </div>
+
+      <main id="contenido" class="app-main" tabindex="-1"></main>
+
+      <div id="toast-host" class="toast-host" aria-live="polite" aria-atomic="true"></div>
+      <div id="modal-host"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
