@@ -1,5 +1,6 @@
 import { loadStore, saveStore, uid } from '../services/storage.js';
 import { registrarAuditoria } from '../services/audit.js';
+import { puede, bloquear } from '../services/permissions.js';
 import {
   validarCierreViaje,
   alertaInterferenciaReservaPosterior,
@@ -12,16 +13,22 @@ import { toast } from '../ui/toast.js';
 export function renderViajes(container) {
   const refresh = () => renderViajes(container);
   const store = loadStore();
+  const puedeDespachar = puede('viaje.despachar');
+  const puedeCerrar = puede('viaje.cerrar');
 
   container.innerHTML = `
     <section class="panel">
       <header class="panel__head">
         <div>
           <h1>Despacho y viajes</h1>
-          <p class="panel__lead">Salida/retorno con odómetro; programado vs ocurrido; validación de cierre.</p>
+          <p class="panel__lead">${
+            puedeDespachar
+              ? 'Salida/retorno con odómetro; programado vs ocurrido; validación de cierre.'
+              : 'Consulta de viajes. Despachar, registrar el retorno y cerrar corresponde al despachador.'
+          }</p>
         </div>
         <div class="actions-bar">
-          <button type="button" class="btn btn-primary" id="btn-despachar">Despachar desde reserva</button>
+          ${puedeDespachar ? '<button type="button" class="btn btn-primary" id="btn-despachar">Despachar desde reserva</button>' : ''}
         </div>
       </header>
 
@@ -54,7 +61,7 @@ export function renderViajes(container) {
                   <td>${v.odometroSalida ?? '—'} → ${v.odometroRetorno ?? '—'}</td>
                   <td><span class="badge-estado badge-estado--${escapeHtml(v.estado)}">${labelEstado(v.estado)}</span></td>
                   <td class="actions-inline">
-                    ${v.estado === 'en_curso' ? `<button type="button" class="btn btn-warning btn-sm" data-cerrar="${v.id}">Registrar retorno</button>` : ''}
+                    ${puedeCerrar && v.estado === 'en_curso' ? `<button type="button" class="btn btn-warning btn-sm" data-cerrar="${v.id}">Registrar retorno</button>` : ''}
                     <button type="button" class="btn btn-link btn-sm" data-ver="${v.id}">Ver</button>
                   </td>
                 </tr>`;
@@ -66,7 +73,8 @@ export function renderViajes(container) {
     </section>
   `;
 
-  container.querySelector('#btn-despachar').addEventListener('click', () => {
+  container.querySelector('#btn-despachar')?.addEventListener('click', () => {
+    if (bloquear('viaje.despachar')) return;
     const st = loadStore();
     const candidatas = st.reservas.filter((r) => r.estado === 'aprobada');
     openModal({
@@ -135,6 +143,7 @@ export function renderViajes(container) {
         syncOdo();
 
         root.querySelector('#btn-confirmar-despacho').addEventListener('click', () => {
+          if (bloquear('viaje.despachar')) return;
           if (!form.reportValidity()) return;
           const data = loadStore();
           const r = data.reservas.find((x) => x.id === form.reservaId.value);
@@ -199,6 +208,7 @@ export function renderViajes(container) {
 
   container.querySelectorAll('[data-cerrar]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (bloquear('viaje.cerrar')) return;
       const viajeId = btn.getAttribute('data-cerrar');
       const st = loadStore();
       const viaje = st.viajes.find((v) => v.id === viajeId);
@@ -235,6 +245,7 @@ export function renderViajes(container) {
             .slice(0, 16);
 
           root.querySelector('#btn-cerrar-viaje').addEventListener('click', () => {
+            if (bloquear('viaje.cerrar')) return;
             if (!form.reportValidity()) return;
             const data = loadStore();
             const v = data.viajes.find((x) => x.id === viajeId);

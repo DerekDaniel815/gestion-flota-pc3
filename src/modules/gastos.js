@@ -1,5 +1,6 @@
 import { loadStore, saveStore, uid } from '../services/storage.js';
 import { registrarAuditoria } from '../services/audit.js';
+import { puede, bloquear } from '../services/permissions.js';
 import { detectarDuplicadosGasto } from '../services/validators.js';
 import { fmtMoney, escapeHtml, labelEstado } from '../ui/format.js';
 import { openModal } from '../ui/modal.js';
@@ -8,6 +9,7 @@ import { toast } from '../ui/toast.js';
 export function renderGastos(container) {
   const refresh = () => renderGastos(container);
   const store = loadStore();
+  const puedeRegistrar = puede('gasto.registrar');
 
   container.innerHTML = `
     <section class="panel">
@@ -17,7 +19,7 @@ export function renderGastos(container) {
           <p class="panel__lead">Litros, precio, odómetro, comprobantes, duplicados y rendimiento.</p>
         </div>
         <div class="actions-bar">
-          <button type="button" class="btn btn-primary" id="btn-nuevo-gasto">Registrar gasto</button>
+          ${puedeRegistrar ? '<button type="button" class="btn btn-primary" id="btn-nuevo-gasto">Registrar gasto</button>' : ''}
         </div>
       </header>
 
@@ -59,7 +61,8 @@ export function renderGastos(container) {
     </section>
   `;
 
-  container.querySelector('#btn-nuevo-gasto').addEventListener('click', () => {
+  container.querySelector('#btn-nuevo-gasto')?.addEventListener('click', () => {
+    if (bloquear('gasto.registrar')) return;
     const st = loadStore();
     openModal({
       title: 'Registrar gasto',
@@ -146,6 +149,7 @@ export function renderGastos(container) {
         form.precioLitro?.addEventListener('input', () => form.litros.dispatchEvent(new Event('input')));
 
         root.querySelector('#btn-save-gasto').addEventListener('click', () => {
+          if (bloquear('gasto.registrar')) return;
           if (!form.reportValidity()) return;
           const fd = new FormData(form);
           const data = loadStore();

@@ -1,5 +1,6 @@
 import { loadStore, saveStore, uid } from '../services/storage.js';
 import { registrarAuditoria } from '../services/audit.js';
+import { puede, bloquear } from '../services/permissions.js';
 import { resumenHorasConductor, minutosEntre } from '../services/validators.js';
 import { escapeHtml, labelEstado } from '../ui/format.js';
 import { openModal } from '../ui/modal.js';
@@ -8,6 +9,7 @@ import { toast } from '../ui/toast.js';
 export function renderRecorridos(container) {
   const refresh = () => renderRecorridos(container);
   const store = loadStore();
+  const puedeEditar = puede('recorrido.editar');
 
   container.innerHTML = `
     <section class="panel">
@@ -32,8 +34,8 @@ export function renderRecorridos(container) {
                   <p>Estado viaje: ${labelEstado(viaje?.estado || '—')}</p>
                 </div>
                 <div class="actions-bar">
-                  <button type="button" class="btn btn-outline-primary btn-sm" data-add-tramo="${rec.id}">Añadir tramo</button>
-                  <button type="button" class="btn btn-outline-secondary btn-sm" data-add-relevo="${rec.id}">Registrar relevo</button>
+                  ${puedeEditar ? `<button type="button" class="btn btn-outline-primary btn-sm" data-add-tramo="${rec.id}">Añadir tramo</button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" data-add-relevo="${rec.id}">Registrar relevo</button>` : ''}
                 </div>
               </header>
 
@@ -116,6 +118,7 @@ export function renderRecorridos(container) {
 
   container.querySelectorAll('[data-add-tramo]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (bloquear('recorrido.editar')) return;
       const recId = btn.getAttribute('data-add-tramo');
       const st = loadStore();
       openModal({
@@ -170,6 +173,7 @@ export function renderRecorridos(container) {
         `,
         onMount: (root, close) => {
           root.querySelector('#btn-save-tramo').addEventListener('click', () => {
+            if (bloquear('recorrido.editar')) return;
             const form = root.querySelector('#form-tramo');
             if (!form.reportValidity()) return;
             const fd = new FormData(form);
@@ -223,6 +227,7 @@ export function renderRecorridos(container) {
 
   container.querySelectorAll('[data-add-relevo]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (bloquear('recorrido.editar')) return;
       const recId = btn.getAttribute('data-add-relevo');
       const st = loadStore();
       openModal({
@@ -257,6 +262,7 @@ export function renderRecorridos(container) {
         `,
         onMount: (root, close) => {
           root.querySelector('#btn-save-relevo').addEventListener('click', () => {
+            if (bloquear('recorrido.editar')) return;
             const form = root.querySelector('#form-relevo');
             if (!form.reportValidity()) return;
             const fd = new FormData(form);

@@ -1,5 +1,6 @@
 import { loadStore, saveStore, uid } from '../services/storage.js';
 import { registrarAuditoria } from '../services/audit.js';
+import { puede, bloquear } from '../services/permissions.js';
 import {
   encontrarConflictos,
   alertasReserva,
@@ -124,6 +125,7 @@ function pintarAlertas(box, alertas, conflictos) {
 }
 
 function abrirReasignacion(reservaId, onDone) {
+  if (bloquear('reserva.reasignar')) return;
   const store = loadStore();
   const reserva = store.reservas.find((r) => r.id === reservaId);
   const alts = alternativasDisponibles(store, reserva, reserva.id);
@@ -181,6 +183,7 @@ function abrirReasignacion(reservaId, onDone) {
       root.querySelector('#btn-guardar-reasignacion').addEventListener('click', () => {
         const form = root.querySelector('#form-reasignar');
         if (!form.reportValidity()) return;
+        if (bloquear('reserva.reasignar')) return;
         const fd = new FormData(form);
         const data = loadStore();
         const r = data.reservas.find((x) => x.id === reservaId);
@@ -215,16 +218,25 @@ function abrirReasignacion(reservaId, onDone) {
 export function renderReservas(container) {
   const refresh = () => renderReservas(container);
   const store = loadStore();
+  const puedeCrear = puede('reserva.crear');
+  const puedeAprobar = puede('reserva.aprobar');
+  const puedeRechazar = puede('reserva.rechazar');
+  const puedeReasignar = puede('reserva.reasignar');
+  const lead = puedeAprobar
+    ? 'Aprobar, rechazar y reasignar sin superposiciones.'
+    : puedeCrear
+      ? 'Puedes crear reservas y consultarlas. Aprobar, rechazar y reasignar corresponde al despachador.'
+      : 'Consulta de reservas. Este rol no modifica registros.';
 
   container.innerHTML = `
     <section class="panel">
       <header class="panel__head">
         <div>
           <h1>Reservas</h1>
-          <p class="panel__lead">Crear, aprobar, rechazar y reasignar sin superposiciones.</p>
+          <p class="panel__lead">${lead}</p>
         </div>
         <div class="actions-bar">
-          <button type="button" class="btn btn-primary" id="btn-nueva-reserva">Nueva reserva</button>
+          ${puedeCrear ? '<button type="button" class="btn btn-primary" id="btn-nueva-reserva">Nueva reserva</button>' : ''}
         </div>
       </header>
 
@@ -251,9 +263,9 @@ export function renderReservas(container) {
                   <td>${escapeHtml(con?.nombre || '—')}</td>
                   <td><span class="badge-estado badge-estado--${escapeHtml(r.estado)}">${labelEstado(r.estado)}</span></td>
                   <td class="actions-inline">
-                    ${r.estado === 'pendiente' ? `<button type="button" class="btn btn-success btn-sm" data-aprobar="${r.id}">Aprobar</button>
-                    <button type="button" class="btn btn-outline-danger btn-sm" data-rechazar="${r.id}">Rechazar</button>` : ''}
-                    ${['pendiente', 'aprobada'].includes(r.estado) ? `<button type="button" class="btn btn-outline-primary btn-sm" data-reasignar="${r.id}">Reasignar</button>` : ''}
+                    ${puedeAprobar && r.estado === 'pendiente' ? `<button type="button" class="btn btn-success btn-sm" data-aprobar="${r.id}">Aprobar</button>` : ''}
+                    ${puedeRechazar && r.estado === 'pendiente' ? `<button type="button" class="btn btn-outline-danger btn-sm" data-rechazar="${r.id}">Rechazar</button>` : ''}
+                    ${puedeReasignar && ['pendiente', 'aprobada'].includes(r.estado) ? `<button type="button" class="btn btn-outline-primary btn-sm" data-reasignar="${r.id}">Reasignar</button>` : ''}
                     <button type="button" class="btn btn-link btn-sm" data-detalle="${r.id}">Detalle</button>
                   </td>
                 </tr>`;
@@ -265,7 +277,7 @@ export function renderReservas(container) {
     </section>
   `;
 
-  container.querySelector('#btn-nueva-reserva').addEventListener('click', () => {
+  container.querySelector('#btn-nueva-reserva')?.addEventListener('click', () => {
     const data = loadStore();
     openModal({
       title: 'Nueva reserva',
@@ -289,6 +301,7 @@ export function renderReservas(container) {
         refreshAlerts();
 
         root.querySelector('#btn-guardar-reserva').addEventListener('click', () => {
+          if (bloquear('reserva.crear')) return;
           if (!form.reportValidity()) return;
           const draft = leerForm(form);
           if (draft.horaFin <= draft.horaInicio) {
@@ -308,19 +321,20 @@ export function renderReservas(container) {
               size: 'lg',
               bodyHtml: `
                 <div class="alerta alerta--alta alerta--pulse">Hay superposición de vehículo y/o conductor.</div>
-                <p>Puedes cancelar o reasignar con alternativas disponibles:</p>
+                <p>Alternativas libres para que el despachador reasigne:</p>
                 <ul>
                   <li><strong>Vehículos:</strong> ${alts.vehiculos.map((v) => escapeHtml(v.placa)).join(', ') || 'ninguno'}</li>
                   <li><strong>Conductores:</strong> ${alts.conductores.map((c) => escapeHtml(c.nombre)).join(', ') || 'ninguno'}</li>
                 </ul>
-                <p>Si continúas, se abrirá el diálogo de reasignación tras guardar en estado pendiente con alerta.</p>
+                <p>Puedes guardar la solicitud en estado pendiente. Aprobar, rechazar o reasignar corresponde al despachador.</p>
               `,
               footerHtml: `
                 <button type="button" class="btn btn-outline-secondary" data-close-modal>Volver</button>
-                <button type="button" class="btn btn-warning" id="btn-guardar-con-conflicto">Guardar y reasignar</button>
+                <button type="button" class="btn btn-warning" id="btn-guardar-con-conflicto">Guardar como pendiente</button>
               `,
               onMount: (r2, close2) => {
                 r2.querySelector('#btn-guardar-con-conflicto').addEventListener('click', () => {
+                  if (bloquear('reserva.crear')) return;
                   const id = uid('res');
                   const alertas = alertasReserva(st, draft);
                   st.reservas.unshift({
@@ -342,8 +356,8 @@ export function renderReservas(container) {
                   });
                   close2();
                   close();
-                  toast('Reserva creada con conflicto — reasigna', 'warn');
-                  abrirReasignacion(id, refresh);
+                  toast('Reserva pendiente creada con alerta de conflicto', 'warn');
+                  refresh();
                 });
               },
             });
@@ -385,6 +399,7 @@ export function renderReservas(container) {
 
   container.querySelectorAll('[data-aprobar]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (bloquear('reserva.aprobar')) return;
       const id = btn.getAttribute('data-aprobar');
       const st = loadStore();
       const r = st.reservas.find((x) => x.id === id);
@@ -398,6 +413,7 @@ export function renderReservas(container) {
         abrirReasignacion(id, refresh);
         return;
       }
+      if (bloquear('reserva.aprobar')) return;
       r.estado = 'aprobada';
       saveStore(st);
       registrarAuditoria({
@@ -413,6 +429,7 @@ export function renderReservas(container) {
 
   container.querySelectorAll('[data-rechazar]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (bloquear('reserva.rechazar')) return;
       const id = btn.getAttribute('data-rechazar');
       openModal({
         title: 'Rechazar reserva',
@@ -426,6 +443,7 @@ export function renderReservas(container) {
         `,
         onMount: (root, close) => {
           root.querySelector('#btn-confirmar-rechazo').addEventListener('click', () => {
+            if (bloquear('reserva.rechazar')) return;
             const motivo = root.querySelector('#motivo-rechazo').value.trim();
             if (!motivo) {
               toast('Indica el motivo', 'error');

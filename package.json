@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Gestión de Flota de Vehículos - PC3 (HTML/CSS/JS vanilla + Vite + Bootstrap + Sass + LESS)",
   "scripts": {
-    "dev": "vite",
+    "dev": "lessc src/less/reporte-cierre.less public/css/reporte-cierre.css && vite",
     "build": "npm run less:build && vite build",
     "preview": "vite preview",
     "less:build": "lessc src/less/reporte-cierre.less public/css/reporte-cierre.css",

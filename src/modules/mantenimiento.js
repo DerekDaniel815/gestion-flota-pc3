@@ -1,5 +1,6 @@
 import { loadStore, saveStore, uid } from '../services/storage.js';
 import { registrarAuditoria } from '../services/audit.js';
+import { puede, bloquear } from '../services/permissions.js';
 import { escapeHtml, labelEstado, fmtMoney } from '../ui/format.js';
 import { openModal } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
@@ -7,6 +8,7 @@ import { toast } from '../ui/toast.js';
 export function renderMantenimiento(container) {
   const refresh = () => renderMantenimiento(container);
   const store = loadStore();
+  const puedeEditar = puede('mantenimiento.editar');
 
   container.innerHTML = `
     <section class="panel">
@@ -16,7 +18,7 @@ export function renderMantenimiento(container) {
           <p class="panel__lead">Programación por fecha o km, inmovilización, costos y bloqueo de reservas.</p>
         </div>
         <div class="actions-bar">
-          <button type="button" class="btn btn-primary" id="btn-nuevo-manto">Nuevo mantenimiento</button>
+          ${puedeEditar ? '<button type="button" class="btn btn-primary" id="btn-nuevo-manto">Nuevo mantenimiento</button>' : ''}
         </div>
       </header>
 
@@ -49,8 +51,8 @@ export function renderMantenimiento(container) {
                   </td>
                   <td>${m.costo != null ? fmtMoney(m.costo) : '—'}</td>
                   <td class="actions-inline">
-                    ${m.estado === 'programado' ? `<button type="button" class="btn btn-warning btn-sm" data-ingresar="${m.id}">Ingresar / inmovilizar</button>` : ''}
-                    ${m.estado === 'inmovilizado' ? `<button type="button" class="btn btn-success btn-sm" data-liberar="${m.id}">Liberar</button>` : ''}
+                    ${puedeEditar && m.estado === 'programado' ? `<button type="button" class="btn btn-warning btn-sm" data-ingresar="${m.id}">Ingresar / inmovilizar</button>` : ''}
+                    ${puedeEditar && m.estado === 'inmovilizado' ? `<button type="button" class="btn btn-success btn-sm" data-liberar="${m.id}">Liberar</button>` : ''}
                   </td>
                 </tr>`;
               })
@@ -61,7 +63,8 @@ export function renderMantenimiento(container) {
     </section>
   `;
 
-  container.querySelector('#btn-nuevo-manto').addEventListener('click', () => {
+  container.querySelector('#btn-nuevo-manto')?.addEventListener('click', () => {
+    if (bloquear('mantenimiento.editar')) return;
     const st = loadStore();
     openModal({
       title: 'Nuevo mantenimiento',
@@ -125,6 +128,7 @@ export function renderMantenimiento(container) {
         sync();
 
         root.querySelector('#btn-save-manto').addEventListener('click', () => {
+          if (bloquear('mantenimiento.editar')) return;
           if (!form.reportValidity()) return;
           const fd = new FormData(form);
           const data = loadStore();
@@ -181,6 +185,7 @@ export function renderMantenimiento(container) {
 
   container.querySelectorAll('[data-ingresar]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (bloquear('mantenimiento.editar')) return;
       const id = btn.getAttribute('data-ingresar');
       const data = loadStore();
       const m = data.mantenimientos.find((x) => x.id === id);
@@ -211,6 +216,7 @@ export function renderMantenimiento(container) {
 
   container.querySelectorAll('[data-liberar]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (bloquear('mantenimiento.editar')) return;
       const id = btn.getAttribute('data-liberar');
       openModal({
         title: 'Liberar vehículo',
@@ -226,6 +232,7 @@ export function renderMantenimiento(container) {
         `,
         onMount: (root, close) => {
           root.querySelector('#btn-confirmar-liberar').addEventListener('click', () => {
+            if (bloquear('mantenimiento.editar')) return;
             const form = root.querySelector('#form-liberar');
             if (!form.reportValidity()) return;
             const data = loadStore();

@@ -16,6 +16,14 @@ function weekDates() {
   });
 }
 
+function enPeriodo(fecha, desde, hasta) {
+  if (!fecha) return false;
+  const dia = String(fecha).slice(0, 10);
+  if (desde && dia < desde) return false;
+  if (hasta && dia > hasta) return false;
+  return true;
+}
+
 function metricas(store, filtro) {
   const { sede, desde, hasta } = filtro;
   const vehiculos = store.vehiculos.filter((v) => !sede || v.sede === sede);
@@ -23,12 +31,14 @@ function metricas(store, filtro) {
 
   const gastos = store.gastos.filter((g) => {
     if (!vehIds.has(g.vehiculoId)) return false;
-    if (desde && g.fecha < desde) return false;
-    if (hasta && g.fecha > hasta) return false;
-    return true;
+    return enPeriodo(g.fecha, desde, hasta);
   });
 
-  const viajes = store.viajes.filter((v) => vehIds.has(v.vehiculoId));
+  const viajes = store.viajes.filter((v) => {
+    if (!vehIds.has(v.vehiculoId)) return false;
+    return enPeriodo(v.ocurridoSalida || v.programadoSalida, desde, hasta);
+  });
+  const viajeIds = new Set(viajes.map((v) => v.id));
   const kmTotal = viajes.reduce((acc, v) => {
     if (v.odometroRetorno != null && v.odometroSalida != null) {
       return acc + (Number(v.odometroRetorno) - Number(v.odometroSalida));
@@ -38,23 +48,32 @@ function metricas(store, filtro) {
 
   let horas = 0;
   for (const rec of store.recorridos) {
-    if (!vehIds.has(rec.vehiculoId)) continue;
+    if (!viajeIds.has(rec.viajeId)) continue;
     const res = resumenHorasConductor(rec);
     horas += Object.values(res).reduce((a, r) => a + r.horasTrabajo, 0);
   }
 
-  const costos = gastos.reduce((a, g) => a + Number(g.costoAtribuible || g.importe || 0), 0);
-  const rendimientos = vehiculos
-    .map((v) => v.rendimientoKmL)
-    .filter((n) => typeof n === 'number');
-  const rendimiento =
-    rendimientos.length > 0
-      ? +(rendimientos.reduce((a, b) => a + b, 0) / rendimientos.length).toFixed(2)
-      : null;
+  const gastoRegistrado = gastos.reduce((a, g) => a + Number(g.importe || 0), 0);
+  const costos = gastos.reduce((a, g) => a + Number(g.costoAtribuible || 0), 0);
+  const medidos = gastos.filter((g) => g.tipo === 'combustible' && g.rendimientoCalculado != null);
+  const rendimiento = medidos.length
+    ? +(medidos.reduce((a, g) => a + Number(g.rendimientoCalculado), 0) / medidos.length).toFixed(2)
+    : null;
 
   const disponibles = vehiculos.filter((v) => v.estado === 'disponible').length;
 
-  return { disponibles, totalVeh: vehiculos.length, kmTotal, horas: +horas.toFixed(2), costos, rendimiento, vehiculos, gastos, viajes };
+  return {
+    disponibles,
+    totalVeh: vehiculos.length,
+    kmTotal,
+    horas: +horas.toFixed(2),
+    gastoRegistrado,
+    costos,
+    rendimiento,
+    vehiculos,
+    gastos,
+    viajes,
+  };
 }
 
 export function renderTablero(container) {
@@ -139,7 +158,8 @@ export function renderTablero(container) {
       <div class="kpi"><span class="kpi__label">Km periodo</span><strong>${m.kmTotal}</strong></div>
       <div class="kpi"><span class="kpi__label">Horas trabajo</span><strong>${m.horas}</strong></div>
       <div class="kpi"><span class="kpi__label">Rendimiento prom.</span><strong>${m.rendimiento ?? 'pendiente'} ${m.rendimiento ? 'km/L' : ''}</strong></div>
-      <div class="kpi"><span class="kpi__label">Costos atribuibles</span><strong>${fmtMoney(m.costos)}</strong></div>
+      <div class="kpi"><span class="kpi__label">Gasto registrado</span><strong>${fmtMoney(m.gastoRegistrado)}</strong></div>
+      <div class="kpi"><span class="kpi__label">Costo atribuible</span><strong>${fmtMoney(m.costos)}</strong></div>
     `;
 
     container.querySelector('#drill-vehiculos').innerHTML = `
@@ -214,12 +234,19 @@ export function renderTablero(container) {
         const id = btn.getAttribute('data-drill');
         const v = store.vehiculos.find((x) => x.id === id);
         const g = store.gastos.filter((x) => x.vehiculoId === id);
+        const registrado = g.reduce((a, x) => a + Number(x.importe || 0), 0);
+        const atribuible = g.reduce((a, x) => a + Number(x.costoAtribuible || 0), 0);
+        const medidos = g.filter((x) => x.tipo === 'combustible' && x.rendimientoCalculado != null);
+        const rend = medidos.length
+          ? `${(medidos.reduce((a, x) => a + Number(x.rendimientoCalculado), 0) / medidos.length).toFixed(2)} km/L`
+          : 'pendiente';
         const detail = container.querySelector('#drill-detail');
         detail.hidden = false;
         detail.innerHTML = `
           <h3>Detalle ${escapeHtml(v.placa)}</h3>
           <p>Sede ${escapeHtml(v.sede)} · Capacidad ${v.capacidad} · Combustible ${escapeHtml(v.combustibleTipo)}</p>
-          <p>Gastos recientes: ${g.length ? g.map((x) => `${x.tipo} ${fmtMoney(x.importe)}`).join(', ') : 'ninguno'}</p>
+          <p>Gasto registrado ${fmtMoney(registrado)} · Costo atribuible ${fmtMoney(atribuible)} · Rendimiento ${rend}</p>
+          <p>Gastos: ${g.length ? g.map((x) => `${x.tipo} ${fmtMoney(x.importe)} (${escapeHtml(x.estado)})`).join(', ') : 'ninguno'}</p>
         `;
       });
     });

@@ -29,8 +29,11 @@ body {
   top: 0;
   z-index: 100;
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "brand tools"
+    "nav nav";
+  gap: 0.65rem 1rem;
   align-items: center;
   min-height: var(--header-h);
   padding: 0.75rem 1.25rem;
@@ -39,9 +42,11 @@ body {
   box-shadow: 0 8px 24px rgba(10, 74, 64, 0.25);
 
   &__brand {
+    grid-area: brand;
     display: flex;
     gap: 0.7rem;
     align-items: center;
+    min-width: 0;
   }
 
   &__mark {
@@ -69,7 +74,10 @@ body {
   }
 
   &__tools {
+    grid-area: tools;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 0.65rem;
     align-items: center;
   }
@@ -91,8 +99,10 @@ body {
 }
 
 .app-nav {
+  grid-area: nav;
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
   gap: 0.35rem;
 
   &__btn {
@@ -100,8 +110,8 @@ body {
     background: transparent;
     color: #e7fff8;
     border-radius: 999px;
-    padding: 0.35rem 0.7rem;
-    font-size: 0.86rem;
+    padding: 0.32rem 0.62rem;
+    font-size: 0.84rem;
     transition: background var(--motion), transform var(--motion);
 
     &:hover,
@@ -118,7 +128,8 @@ body {
 .role-banner {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 0.85rem;
+  align-items: center;
+  gap: 0.35rem 0.85rem;
   padding: 0.65rem 1.25rem;
   background: rgba(196, 92, 38, 0.12);
   border-bottom: 1px solid rgba(196, 92, 38, 0.25);
@@ -130,9 +141,12 @@ body {
   padding: 1.25rem;
   max-width: 1280px;
   margin: 0 auto;
+  min-width: 0;
 }
 
 .panel {
+  min-width: 0;
+
   &__head {
     display: flex;
     justify-content: space-between;
@@ -140,6 +154,11 @@ body {
     align-items: flex-start;
     margin-bottom: 1rem;
     flex-wrap: wrap;
+
+    > div:first-child {
+      flex: 1 1 16rem;
+      min-width: 0;
+    }
 
     h1 {
       margin: 0;

@@ -149,6 +149,15 @@ export function validarCierreViaje({ odometroSalida, odometroRetorno, tramos = [
         );
       }
     }
+    const kmTramos = tramos.reduce(
+      (acc, t) => acc + (Number(t.odometroFin) - Number(t.odometroInicio)),
+      0,
+    );
+    if (kmTramos !== oRet - oSal) {
+      errores.push(
+        `La diferencia de odómetro (${oRet - oSal} km) no coincide con la suma de los tramos (${kmTramos} km).`,
+      );
+    }
   }
 
   return errores;
@@ -178,7 +187,9 @@ export function alertaInterferenciaReservaPosterior(store, viaje, odometroRetorn
 export function minutosEntre(horaInicio, horaFin) {
   const [hi, mi] = horaInicio.split(':').map(Number);
   const [hf, mf] = horaFin.split(':').map(Number);
-  return hf * 60 + mf - (hi * 60 + mi);
+  let mins = hf * 60 + mf - (hi * 60 + mi);
+  if (mins < 0) mins += 24 * 60;
+  return mins;
 }
 
 export function resumenHorasConductor(recorrido) {

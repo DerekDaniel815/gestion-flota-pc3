@@ -123,9 +123,24 @@
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0.85rem;
   margin-bottom: 1.25rem;
+}
+
+.table-responsive {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  margin-bottom: 0;
+
+  th,
+  td {
+    vertical-align: middle;
+    white-space: nowrap;
+  }
 }
 
 .kpi {
