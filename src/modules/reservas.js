@@ -5,7 +5,7 @@ import {
   encontrarConflictos,
   alertasReserva,
   alternativasDisponibles,
-  vehiculoInmovilizado,
+  mantenimientoBloqueaFecha,
 } from '../services/validators.js';
 import { labelEstado, escapeHtml } from '../ui/format.js';
 import { openModal } from '../ui/modal.js';
@@ -309,10 +309,16 @@ export function renderReservas(container) {
             return;
           }
           const st = loadStore();
-          if (vehiculoInmovilizado(st, draft.vehiculoId)) {
-            toast('No se puede reservar: vehículo inmovilizado por mantenimiento', 'error');
+          if (mantenimientoBloqueaFecha(st, draft.vehiculoId, draft.fecha)) {
+            toast('No se puede reservar: el mantenimiento bloquea esa fecha', 'error');
             return;
           }
+          const conductor = st.conductores.find((c) => c.id === draft.conductorId);
+          if (conductor?.disponibilidad === 'no_disponible') {
+            toast('No se puede reservar: el conductor no está disponible', 'error');
+            return;
+          }
+          // Si hay cruce, se guarda pendiente y el despachador reasigna.
           const conflictos = encontrarConflictos(st, draft);
           if (conflictos.conflictosVehiculo.length || conflictos.conflictosConductor.length) {
             const alts = alternativasDisponibles(st, draft);
@@ -403,8 +409,12 @@ export function renderReservas(container) {
       const id = btn.getAttribute('data-aprobar');
       const st = loadStore();
       const r = st.reservas.find((x) => x.id === id);
-      if (vehiculoInmovilizado(st, r.vehiculoId)) {
-        toast('No se puede aprobar: vehículo inmovilizado', 'error');
+      if (mantenimientoBloqueaFecha(st, r.vehiculoId, r.fecha)) {
+        toast('No se puede aprobar: el mantenimiento bloquea esa fecha', 'error');
+        return;
+      }
+      if (alertasReserva(st, r).some((a) => a.codigo === 'capacidad_excedida' || a.codigo === 'conductor_no_disponible')) {
+        toast('No se puede aprobar: revisa capacidad o disponibilidad del conductor', 'error');
         return;
       }
       const conflictos = encontrarConflictos(st, r, r.id);

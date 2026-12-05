@@ -12,6 +12,7 @@ export function reservaARango(reserva) {
 
 export function encontrarConflictos(store, candidata, excludeId = null) {
   const { ini, fin } = reservaARango(candidata);
+  // Solo reservas vivas del mismo día.
   const activos = store.reservas.filter(
     (r) =>
       r.id !== excludeId &&
@@ -42,6 +43,18 @@ export function vehiculoInmovilizado(store, vehiculoId) {
   );
 }
 
+export function mantenimientoBloqueaFecha(store, vehiculoId, fecha) {
+  if (vehiculoInmovilizado(store, vehiculoId)) return true;
+  return store.mantenimientos.some(
+    (m) =>
+      m.vehiculoId === vehiculoId &&
+      m.bloqueaReservas &&
+      m.estado === 'programado' &&
+      m.fechaProgramada &&
+      m.fechaProgramada === fecha,
+  );
+}
+
 export function alertasReserva(store, reserva) {
   const alertas = [];
   const veh = store.vehiculos.find((v) => v.id === reserva.vehiculoId);
@@ -61,11 +74,20 @@ export function alertasReserva(store, reserva) {
     });
   }
 
-  if (vehiculoInmovilizado(store, veh.id)) {
+  if (mantenimientoBloqueaFecha(store, veh.id, reserva.fecha)) {
     alertas.push({
       codigo: 'vehiculo_inmovilizado',
       severidad: 'alta',
-      mensaje: 'El vehículo está inmovilizado por mantenimiento.',
+      mensaje: 'El vehículo está inmovilizado o tiene mantenimiento que bloquea esa fecha.',
+    });
+  }
+
+  const conductor = store.conductores.find((c) => c.id === reserva.conductorId);
+  if (conductor?.disponibilidad === 'no_disponible') {
+    alertas.push({
+      codigo: 'conductor_no_disponible',
+      severidad: 'alta',
+      mensaje: `${conductor.nombre} no está disponible.`,
     });
   }
 
@@ -85,7 +107,7 @@ export function alternativasDisponibles(store, candidata, excludeId = null) {
   const { ini, fin } = reservaARango(candidata);
   const vehiculos = store.vehiculos.filter((v) => {
     if (v.estado === 'mantenimiento') return false;
-    if (vehiculoInmovilizado(store, v.id)) return false;
+    if (mantenimientoBloqueaFecha(store, v.id, candidata.fecha)) return false;
     if (candidata.pasajeros > v.capacidad) return false;
     const ocupado = store.reservas.some((r) => {
       if (r.id === excludeId) return false;
@@ -127,6 +149,12 @@ export function validarCierreViaje({ odometroSalida, odometroRetorno, tramos = [
     );
   }
 
+  if (!tramos.length && oRet !== oSal) {
+    errores.push(
+      'No hay tramos registrados. No se puede conciliar la diferencia de odómetro hasta que el recorrido los tenga.',
+    );
+  }
+
   if (tramos.length) {
     const minTramo = Math.min(...tramos.map((t) => Number(t.odometroInicio)));
     const maxTramo = Math.max(...tramos.map((t) => Number(t.odometroFin)));
@@ -149,6 +177,7 @@ export function validarCierreViaje({ odometroSalida, odometroRetorno, tramos = [
         );
       }
     }
+    // El km del viaje tiene que ser la suma de los tramos.
     const kmTramos = tramos.reduce(
       (acc, t) => acc + (Number(t.odometroFin) - Number(t.odometroInicio)),
       0,
@@ -212,6 +241,7 @@ export function resumenHorasConductor(recorrido) {
   }
   for (const id of Object.keys(porConductor)) {
     const r = porConductor[id];
+    // Trabajo = conducción + espera. El descanso queda aparte.
     r.horasTrabajoMin = r.conduccionMin + r.esperaMin;
     r.horasTrabajo = +(r.horasTrabajoMin / 60).toFixed(2);
     r.horasDescanso = +(r.descansoMin / 60).toFixed(2);

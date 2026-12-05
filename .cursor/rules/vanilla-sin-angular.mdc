@@ -1,0 +1,24 @@
+---
+description: El proyecto es JavaScript vanilla, nunca Angular ni otro framework SPA
+alwaysApply: true
+---
+
+# Stack: vanilla, no Angular
+
+Este proyecto es una aplicación web simple y elaborada en HTML, CSS y JavaScript vanilla. No es un proyecto Angular.
+
+## Permitido
+
+- HTML en `index.html` y plantillas construidas con el DOM (`innerHTML`, `createElement`)
+- Módulos ES en `src/` (`main.js`, `src/modules`, `src/services`, `src/ui`)
+- Vite solo como servidor de desarrollo y empaquetador
+- Bootstrap 5, Sass (`.scss`) y LESS (`.less`) como pide el enunciado
+- `localStorage` para la demo y rol simulado, sin autenticación real
+
+## Prohibido
+
+- Angular, React, Vue, Svelte u otro framework de componentes
+- TypeScript, `ng generate`, `@angular/*`, componentes, servicios o módulos de Angular
+- Reescribir la app “para que quede más profesional” con un framework
+
+Si una mejora cabe en el enunciado, impléméntala en los módulos vanilla existentes. Mantén la interfaz elaborada (módulos de flota, validaciones, auditoría local, estilos Sass/LESS), sin cambiar de stack.

@@ -155,7 +155,17 @@ export function renderViajes(container) {
             toast('No se puede despachar: vehículo inmovilizado', 'error');
             return;
           }
+          // Una reserva aprobada solo genera un viaje.
+          if (data.viajes.some((v) => v.reservaId === r.id && v.estado !== 'cancelada')) {
+            toast('Esa reserva ya tiene un viaje. No se despacha dos veces.', 'error');
+            return;
+          }
           const odo = Number(form.odometroSalida.value);
+          const vehActual = data.vehiculos.find((v) => v.id === r.vehiculoId);
+          if (vehActual && odo < Number(vehActual.odometro)) {
+            toast('El odómetro de salida es menor que la lectura actual del vehículo', 'error');
+            return;
+          }
           const ocurridoSalida = new Date(form.ocurridoSalida.value).toISOString();
           const programadoSalida = new Date(`${r.fecha}T${r.horaInicio}:00`).toISOString();
           const programadoRetorno = new Date(`${r.fecha}T${r.horaFin}:00`).toISOString();

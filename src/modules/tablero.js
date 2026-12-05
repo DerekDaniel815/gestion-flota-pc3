@@ -29,6 +29,7 @@ function metricas(store, filtro) {
   const vehiculos = store.vehiculos.filter((v) => !sede || v.sede === sede);
   const vehIds = new Set(vehiculos.map((v) => v.id));
 
+  // El filtro de sede y fechas aplica a gastos, viajes y km.
   const gastos = store.gastos.filter((g) => {
     if (!vehIds.has(g.vehiculoId)) return false;
     return enPeriodo(g.fecha, desde, hasta);
@@ -54,6 +55,7 @@ function metricas(store, filtro) {
   }
 
   const gastoRegistrado = gastos.reduce((a, g) => a + Number(g.importe || 0), 0);
+  // El duplicado entra al registrado, pero su costo atribuible es 0.
   const costos = gastos.reduce((a, g) => a + Number(g.costoAtribuible || 0), 0);
   const medidos = gastos.filter((g) => g.tipo === 'combustible' && g.rendimientoCalculado != null);
   const rendimiento = medidos.length
@@ -188,13 +190,18 @@ export function renderTablero(container) {
     `;
 
     const dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
+    const ahora = new Date();
+    const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+    const placas = new Set(m.vehiculos.map((v) => v.id));
     const cal = container.querySelector('#calendario-grid');
     cal.innerHTML = week
       .map((fecha, i) => {
-        const items = store.reservas.filter((r) => r.fecha === fecha);
+        const [, mes, dia] = fecha.split('-');
+        const items = store.reservas.filter((r) => r.fecha === fecha && placas.has(r.vehiculoId));
         return `
-          <div class="cal-day">
-            <header><span>${dias[i]}</span><strong>${fmtDay(fecha)}</strong></header>
+          <div class="cal-day${fecha === hoy ? ' is-today' : ''}">
+            <header><span>${dias[i]}</span><strong>${dia}</strong><small>${meses[Number(mes) - 1]}</small></header>
             <ul>
               ${items
                 .map(
@@ -215,7 +222,7 @@ export function renderTablero(container) {
     agenda.innerHTML = `
       <ol class="agenda-list">
         ${store.reservas
-          .filter((r) => week.includes(r.fecha))
+          .filter((r) => week.includes(r.fecha) && placas.has(r.vehiculoId))
           .sort((a, b) => `${a.fecha}${a.horaInicio}`.localeCompare(`${b.fecha}${b.horaInicio}`))
           .map(
             (r) => `

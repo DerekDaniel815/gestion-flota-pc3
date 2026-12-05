@@ -197,6 +197,7 @@ export function renderGastos(container) {
 
           const dups = detectarDuplicadosGasto(data, gasto);
           if (dups.length) {
+            // Se observa para no contarlo dos veces.
             gasto.estado = 'observado_duplicado';
             gasto.faltantes.push(`posible duplicado de ${dups.map((d) => d.id).join(', ')}`);
             gasto.costoAtribuible = 0;
